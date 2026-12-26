@@ -1,35 +1,26 @@
-mod parser;
-mod error;
-mod types;
 mod chunker;
+mod error;
 mod extractor;
 mod language;
+mod parser;
+mod types;
 
 use wasm_bindgen::prelude::*;
 
 // Re-export the main parser and types
-pub use parser::PrismParser;
 pub use error::PrismError;
+pub use parser::PrismParser;
 pub use types::*;
 
 // Re-export chunker utilities for testing
 pub use chunker::{
-    DEFAULT_CHUNK_SIZE,
-    DEFAULT_OVERLAP,
-    MAX_CHUNK_SIZE,
-    MIN_CHUNK_SIZE,
-    MAX_LINES_PER_CHUNK,
-    MIN_LINES_PER_CHUNK,
-    chunk_code,
-    split_large_chunk,
+    chunk_code, split_large_chunk, DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP, MAX_CHUNK_SIZE,
+    MAX_LINES_PER_CHUNK, MIN_CHUNK_SIZE, MIN_LINES_PER_CHUNK,
 };
 
 // Re-export language configuration
 pub use language::{
-    get_language_config,
-    is_supported_language,
-    supported_languages,
-    LanguageConfig,
+    get_language_config, is_supported_language, supported_languages, LanguageConfig,
 };
 
 /// Initialize the WASM module
@@ -56,7 +47,7 @@ pub fn parse_code(code: &str, language: &str) -> Result<JsValue, JsValue> {
 #[wasm_bindgen]
 pub fn get_supported_languages() -> JsValue {
     let languages = language::supported_languages();
-    serde_wasm_bindgen::to_value(&languages).unwrap_or_else(|_| JsValue::NULL)
+    serde_wasm_bindgen::to_value(&languages).unwrap_or(JsValue::NULL)
 }
 
 /// Get version information

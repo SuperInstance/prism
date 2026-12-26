@@ -1,18 +1,18 @@
 #[cfg(test)]
 mod tests {
-    use prism_indexer::{chunk_code, split_large_chunk, CodeChunk};
+    use prism_indexer::{chunk_code, split_large_chunk};
     use tree_sitter::Parser;
 
     /// Helper function to create a parser for a language
     fn create_parser(language: &str) -> Parser {
         let mut parser = Parser::new();
         let language_obj = match language {
-            "typescript" => tree_sitter_typescript::language_typescript(),
-            "javascript" => tree_sitter_javascript::language_javascript(),
-            "python" => tree_sitter_python::language_python(),
-            "rust" => tree_sitter_rust::language_rust(),
-            "go" => tree_sitter_go::language_go(),
-            "java" => tree_sitter_java::language_java(),
+            "typescript" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+            "javascript" => tree_sitter_javascript::LANGUAGE.into(),
+            "python" => tree_sitter_python::LANGUAGE.into(),
+            "rust" => tree_sitter_rust::LANGUAGE.into(),
+            "go" => tree_sitter_go::LANGUAGE.into(),
+            "java" => tree_sitter_java::LANGUAGE.into(),
             _ => panic!("Unsupported language: {}", language),
         };
         parser.set_language(&language_obj).unwrap();
@@ -62,12 +62,16 @@ export function multiply(a: number, b: number): number {
         let chunks = chunk_code(&tree.root_node(), code, "typescript");
 
         // Should have multiple chunks (one per function)
-        assert!(chunks.len() >= 3, "Expected at least 3 chunks, got {}", chunks.len());
+        assert!(
+            chunks.len() >= 3,
+            "Expected at least 3 chunks, got {}",
+            chunks.len()
+        );
 
         // Verify each function is in a chunk
         for chunk in &chunks {
             if chunk.text.contains("function") {
-                assert!(chunk.functions.len() >= 1);
+                assert!(!chunk.functions.is_empty());
             }
         }
     }
@@ -102,7 +106,7 @@ export class Calculator {
         assert!(class_chunk.is_some(), "Class chunk not found");
 
         let class_chunk = class_chunk.unwrap();
-        assert!(class_chunk.classes.len() >= 1);
+        assert!(!class_chunk.classes.is_empty());
         assert_eq!(class_chunk.classes[0].name, "Calculator");
     }
 
