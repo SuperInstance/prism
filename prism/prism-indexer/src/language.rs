@@ -2,7 +2,6 @@
 ///
 /// Different languages have different semantic boundaries and conventions.
 /// This module provides language-aware chunking strategies.
-
 use tree_sitter::Node;
 
 /// Language-specific configuration for chunking
@@ -48,20 +47,13 @@ impl LanguageConfig {
                 "method_definition",
                 "generator_function_declaration",
             ],
-            class_nodes: vec![
-                "class_declaration",
-                "class_expression",
-            ],
+            class_nodes: vec!["class_declaration", "class_expression"],
             interface_nodes: vec![
                 "interface_declaration",
                 "type_alias_declaration",
                 "enum_declaration",
             ],
-            import_nodes: vec![
-                "import_statement",
-                "import_declaration",
-                "export_statement",
-            ],
+            import_nodes: vec!["import_statement", "import_declaration", "export_statement"],
         }
     }
 
@@ -72,13 +64,8 @@ impl LanguageConfig {
             max_lines: 200,
             include_docs: true,
             include_imports: true,
-            function_nodes: vec![
-                "function_definition",
-                "lambda",
-            ],
-            class_nodes: vec![
-                "class_definition",
-            ],
+            function_nodes: vec!["function_definition", "lambda"],
+            class_nodes: vec!["class_definition"],
             interface_nodes: vec![
                 // Python doesn't have formal interfaces, but we can include decorators
             ],
@@ -102,20 +89,9 @@ impl LanguageConfig {
                 "function_signature_item",
                 "closure_expression",
             ],
-            class_nodes: vec![
-                "struct_item",
-                "enum_item",
-                "impl_item",
-            ],
-            interface_nodes: vec![
-                "trait_item",
-                "type_alias_item",
-            ],
-            import_nodes: vec![
-                "use_declaration",
-                "mod_item",
-                "use_wildcard",
-            ],
+            class_nodes: vec!["struct_item", "enum_item", "impl_item"],
+            interface_nodes: vec!["trait_item", "type_alias_item"],
+            import_nodes: vec!["use_declaration", "mod_item", "use_wildcard"],
         }
     }
 
@@ -126,22 +102,10 @@ impl LanguageConfig {
             max_lines: 200,
             include_docs: true,
             include_imports: true,
-            function_nodes: vec![
-                "function_declaration",
-                "method_declaration",
-            ],
-            class_nodes: vec![
-                "type_declaration",
-                "type_spec",
-            ],
-            interface_nodes: vec![
-                "interface_declaration",
-                "interface_type",
-            ],
-            import_nodes: vec![
-                "import_declaration",
-                "import_spec",
-            ],
+            function_nodes: vec!["function_declaration", "method_declaration"],
+            class_nodes: vec!["type_declaration", "type_spec"],
+            interface_nodes: vec!["interface_declaration", "interface_type"],
+            import_nodes: vec!["import_declaration", "import_spec"],
         }
     }
 
@@ -162,13 +126,8 @@ impl LanguageConfig {
                 "enum_declaration",
                 "record_declaration",
             ],
-            interface_nodes: vec![
-                "interface_declaration",
-                "annotation_declaration",
-            ],
-            import_nodes: vec![
-                "import_declaration",
-            ],
+            interface_nodes: vec!["interface_declaration", "annotation_declaration"],
+            import_nodes: vec!["import_declaration"],
         }
     }
 
@@ -184,18 +143,11 @@ impl LanguageConfig {
                 "function_declarator",
                 "lambda_expression",
             ],
-            class_nodes: vec![
-                "class_specifier",
-                "struct_specifier",
-                "union_specifier",
-            ],
+            class_nodes: vec!["class_specifier", "struct_specifier", "union_specifier"],
             interface_nodes: vec![
                 // C++ doesn't have formal interfaces
             ],
-            import_nodes: vec![
-                "include_declaration",
-                "using_declaration",
-            ],
+            import_nodes: vec!["include_declaration", "using_declaration"],
         }
     }
 
@@ -243,5 +195,13 @@ pub fn is_supported_language(language: &str) -> bool {
 
 /// Get list of supported languages
 pub fn supported_languages() -> Vec<&'static str> {
-    vec!["typescript", "javascript", "python", "rust", "go", "java", "cpp"]
+    vec![
+        "typescript",
+        "javascript",
+        "python",
+        "rust",
+        "go",
+        "java",
+        "cpp",
+    ]
 }

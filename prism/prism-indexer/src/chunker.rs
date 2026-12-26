@@ -1,4 +1,4 @@
-use crate::types::{CodeChunk, FunctionInfo, ClassInfo, ImportInfo};
+use crate::types::{ClassInfo, CodeChunk, FunctionInfo, ImportInfo};
 use tree_sitter::Node;
 use uuid::Uuid;
 
@@ -30,7 +30,7 @@ pub fn chunk_code(root: &Node, source: &str, language: &str) -> Vec<CodeChunk> {
     // 2. Each class becomes a chunk (with methods as sub-chunks if too large)
     // 3. Remaining top-level code becomes chunks
 
-    let source_lines: Vec<&str> =.source.lines().collect();
+    let source_lines: Vec<&str> = source.lines().collect();
 
     // Track which lines are already covered
     let mut covered_lines = vec![false; source_lines.len()];
@@ -55,12 +55,7 @@ pub fn chunk_code(root: &Node, source: &str, language: &str) -> Vec<CodeChunk> {
     }
 
     // Create chunks for uncovered top-level code
-    let uncovered_chunks = create_uncovered_chunks(
-        &covered_lines,
-        source,
-        language,
-        &imports,
-    );
+    let uncovered_chunks = create_uncovered_chunks(&covered_lines, source, language, &imports);
     chunks.extend(uncovered_chunks);
 
     chunks
@@ -81,6 +76,7 @@ fn create_class_chunk(
 
     let text = source_lines[start_idx..end_idx].join("\n");
     let token_count = estimate_tokens(&text);
+    let dependencies = extract_dependencies(&text);
 
     CodeChunk {
         id: Uuid::new_v4().to_string(),
@@ -92,7 +88,7 @@ fn create_class_chunk(
         functions: class.methods.clone(),
         classes: vec![class.clone()],
         imports: imports.to_vec(),
-        dependencies: extract_dependencies(&text),
+        dependencies,
     }
 }
 
@@ -114,6 +110,7 @@ fn create_function_chunk(
 
     let text = source_lines[context_start..end_idx].join("\n");
     let token_count = estimate_tokens(&text);
+    let dependencies = extract_dependencies(&text);
 
     CodeChunk {
         id: Uuid::new_v4().to_string(),
@@ -125,7 +122,7 @@ fn create_function_chunk(
         functions: vec![func.clone()],
         classes: Vec::new(),
         imports: imports.to_vec(),
-        dependencies: extract_dependencies(&text),
+        dependencies,
     }
 }
 
@@ -167,17 +164,19 @@ fn create_uncovered_chunks(
                 let text = source_lines[i..chunk_end].join("\n");
 
                 if text.trim().len() >= MIN_CHUNK_SIZE {
+                    let tokens = estimate_tokens(&text);
+                    let dependencies = extract_dependencies(&text);
                     chunks.push(CodeChunk {
                         id: Uuid::new_v4().to_string(),
                         text,
                         start_line: i + 1,
                         end_line: chunk_end,
-                        tokens: estimate_tokens(&text),
+                        tokens,
                         language: language.to_string(),
                         functions: Vec::new(),
                         classes: Vec::new(),
                         imports: imports.to_vec(),
-                        dependencies: extract_dependencies(&text),
+                        dependencies,
                     });
                 }
             }
@@ -193,15 +192,14 @@ fn create_uncovered_chunks(
 fn find_preceding_context(lines: &[&str], start_idx: usize) -> usize {
     let mut context_start = start_idx;
 
-    // Look back up to 3 lines for context
-    for i in (0..3).rev() {
-        if start_idx > i {
-            let line = lines[start_idx - i - 1];
-            if line.trim().is_empty() || line.trim().starts_with("//") || line.trim().starts_with("*") {
-                context_start = start_idx - i - 1;
-            } else {
-                break;
-            }
+    // Include the contiguous comment block immediately preceding the function,
+    // but do not absorb unrelated blank lines into the chunk.
+    while context_start > 0 {
+        let line = lines[context_start - 1].trim();
+        if line.starts_with("//") || line.starts_with("/*") || line.starts_with('*') {
+            context_start -= 1;
+        } else {
+            break;
         }
     }
 
@@ -213,8 +211,8 @@ fn mark_lines_covered(covered_lines: &mut [bool], start_line: usize, end_line: u
     let start_idx = start_line.saturating_sub(1);
     let end_idx = end_line.min(covered_lines.len());
 
-    for i in start_idx..end_idx {
-        covered_lines[i] = true;
+    for covered in covered_lines.iter_mut().take(end_idx).skip(start_idx) {
+        *covered = true;
     }
 }
 

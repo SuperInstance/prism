@@ -1,5 +1,5 @@
 use crate::error::{PrismError, Result};
-use crate::types::{ParseResult, CodeChunk};
+use crate::types::ParseResult;
 use tree_sitter::Parser;
 use wasm_bindgen::prelude::*;
 
@@ -18,12 +18,12 @@ impl PrismParser {
         let mut parser = Parser::new();
 
         let language_obj = match language {
-            "typescript" => tree_sitter_typescript::language_typescript(),
-            "javascript" => tree_sitter_javascript::language_javascript(),
-            "python" => tree_sitter_python::language_python(),
-            "rust" => tree_sitter_rust::language_rust(),
-            "go" => tree_sitter_go::language_go(),
-            "java" => tree_sitter_java::language_java(),
+            "typescript" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+            "javascript" => tree_sitter_javascript::LANGUAGE.into(),
+            "python" => tree_sitter_python::LANGUAGE.into(),
+            "rust" => tree_sitter_rust::LANGUAGE.into(),
+            "go" => tree_sitter_go::LANGUAGE.into(),
+            "java" => tree_sitter_java::LANGUAGE.into(),
             _ => return Err(PrismError::UnsupportedLanguage(language.to_string())),
         };
 
@@ -37,8 +37,23 @@ impl PrismParser {
         })
     }
 
-    /// Parse code and return structured result
+    /// Parse code and return a JavaScript value.
+    #[wasm_bindgen(js_name = parse)]
+    pub fn parse_js(&mut self, code: &str) -> std::result::Result<JsValue, JsValue> {
+        let result = self.parse(code)?;
+        serde_wasm_bindgen::to_value(&result).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    /// Clean up resources
     #[wasm_bindgen]
+    pub fn free(&mut self) {
+        // Tree-sitter Parser doesn't have explicit cleanup
+        // This is a placeholder for future cleanup needs
+    }
+}
+
+impl PrismParser {
+    /// Parse code and return structured result.
     pub fn parse(&mut self, code: &str) -> Result<ParseResult> {
         let tree = self
             .parser
@@ -69,12 +84,5 @@ impl PrismParser {
             functions,
             classes,
         })
-    }
-
-    /// Clean up resources
-    #[wasm_bindgen]
-    pub fn free(&mut self) {
-        // Tree-sitter Parser doesn't have explicit cleanup
-        // This is a placeholder for future cleanup needs
     }
 }

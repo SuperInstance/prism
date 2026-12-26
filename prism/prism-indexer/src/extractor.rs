@@ -1,4 +1,4 @@
-use crate::types::{FunctionInfo, ClassInfo, ImportInfo, ErrorNode, SourceLocation};
+use crate::types::{ClassInfo, ErrorNode, FunctionInfo, ImportInfo, SourceLocation};
 use tree_sitter::Node;
 
 /// Extract all imports from the AST
@@ -9,9 +9,8 @@ pub fn extract_imports(root: &Node, source: &str) -> Vec<ImportInfo> {
     let mut cursor = root.walk();
     for child in root.children(&mut cursor) {
         match child.kind() {
-            "import_statement" | "import_declaration" | "import_alias" |
-            "export_statement" | "export_declaration" | "use_declaration" |
-            "use_list" | "call_expression" => {
+            "import_statement" | "import_declaration" | "import_alias" | "export_statement"
+            | "export_declaration" | "use_declaration" | "use_list" | "call_expression" => {
                 if let Some(imp) = extract_import_info(&child, source) {
                     imports.push(imp);
                 }
@@ -34,8 +33,11 @@ pub fn extract_functions(root: &Node, source: &str) -> Vec<FunctionInfo> {
     let mut cursor = root.walk();
     for child in root.children(&mut cursor) {
         match child.kind() {
-            "function_declaration" | "function_definition" | "method_definition" |
-            "arrow_function" | "function_expression" => {
+            "function_declaration"
+            | "function_definition"
+            | "method_definition"
+            | "arrow_function"
+            | "function_expression" => {
                 if let Some(func) = extract_function_info(&child, source) {
                     functions.push(func);
                 }
@@ -56,8 +58,11 @@ pub fn extract_classes(root: &Node, source: &str) -> Vec<ClassInfo> {
 
     let mut cursor = root.walk();
     for child in root.children(&mut cursor) {
-        if child.kind() == "class_declaration" || child.kind() == "class_definition" ||
-           child.kind() == "interface_declaration" || child.kind() == "type_declaration" {
+        if child.kind() == "class_declaration"
+            || child.kind() == "class_definition"
+            || child.kind() == "interface_declaration"
+            || child.kind() == "type_declaration"
+        {
             if let Some(class) = extract_class_info(&child, source) {
                 classes.push(class);
             }
@@ -78,9 +83,8 @@ fn extract_function_info(node: &Node, source: &str) -> Option<FunctionInfo> {
     let end_line = node.end_position().row + 1;
 
     // Extract signature
-    let signature = source
-        [node.start_byte()..node.child_by_field_name("body")?.start_byte()]
-        .to_string();
+    let signature =
+        source[node.start_byte()..node.child_by_field_name("body")?.start_byte()].to_string();
 
     Some(FunctionInfo {
         name,
@@ -158,11 +162,18 @@ fn extract_import_info(node: &Node, source: &str) -> Option<ImportInfo> {
     let (source_text, imported_names) = match kind {
         "import_statement" | "import_declaration" => {
             // JavaScript/TypeScript imports
-            let source_node = node.children(&mut node.walk()).find(|n| n.kind() == "string")?;
-            let source_text = source_node.utf8_text(source.as_bytes()).ok()?
-                .trim_matches('"').trim_matches('\'').to_string();
+            let source_node = node
+                .children(&mut node.walk())
+                .find(|n| n.kind() == "string")?;
+            let source_text = source_node
+                .utf8_text(source.as_bytes())
+                .ok()?
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_string();
 
-            let imported_names: Vec<String> = node.children(&mut node.walk())
+            let imported_names: Vec<String> = node
+                .children(&mut node.walk())
                 .filter(|n| n.kind() == "identifier" || n.kind() == "property_identifier")
                 .filter_map(|n| n.utf8_text(source.as_bytes()).ok().map(|s| s.to_string()))
                 .collect();
@@ -174,7 +185,8 @@ fn extract_import_info(node: &Node, source: &str) -> Option<ImportInfo> {
             let argument = node.child_by_field_name("argument")?;
             let source_text = argument.utf8_text(source.as_bytes()).ok()?.to_string();
 
-            let imported_names: Vec<String> = argument.children(&mut argument.walk())
+            let imported_names: Vec<String> = argument
+                .children(&mut argument.walk())
                 .filter(|n| n.kind() == "identifier")
                 .filter_map(|n| n.utf8_text(source.as_bytes()).ok().map(|s| s.to_string()))
                 .collect();
